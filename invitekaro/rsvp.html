@@ -1,0 +1,302 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>You're invited · InviteKaro</title>
+<meta name="description" content="Open your invitation, see the venue on the map and send your reply.">
+<meta name="robots" content="noindex">
+<meta property="og:title" content="You're invited!">
+<meta property="og:description" content="Open the invitation and tap to reply.">
+<meta property="og:image" content="https://nisrg007.github.io/invitekaro/og.png">
+<style>
+  :root { --text: #2b1608; --muted: #6e5a4c; --accent: #cc4209; --accent2: #ee5a12; --bg: #fff8ec;
+          --card: #fffbf7; --line: #f1e4d4; --gold: #c9a227; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: radial-gradient(circle at 85% 0, #ffe2c4 0, transparent 45%), var(--bg);
+         color: var(--text); font: 17px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+         "Noto Sans", "Noto Sans Devanagari", "Noto Sans Gujarati", "Noto Sans Telugu", "Noto Sans Tamil",
+         "Noto Sans Kannada", "Noto Sans Malayalam", "Noto Sans Bengali", "Noto Sans Gurmukhi", sans-serif; }
+  main { max-width: 520px; overflow-x: hidden; margin: 0 auto; padding: 20px 16px 48px; }
+  .card-img { width: 100%; border-radius: 14px; box-shadow: 0 10px 30px rgba(229, 84, 15, .18); display: block; background: #fff; }
+  h1 { font-size: 26px; line-height: 1.25; margin: 22px 0 4px; text-align: center; }
+  .host { text-align: center; color: var(--muted); margin: 0 0 16px; }
+  .box { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 16px; margin: 14px 0; }
+  .row { display: flex; gap: 12px; align-items: flex-start; margin: 6px 0; }
+  .row .ic { font-size: 20px; width: 26px; text-align: center; }
+  .label { font-size: 13px; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+  iframe { width: 100%; height: 200px; border: 0; border-radius: 12px; margin-top: 10px; background: #f3ebe1; }
+  .btn { display: block; width: 100%; padding: 14px; border-radius: 999px; border: 0; font: inherit;
+         font-weight: 700; text-align: center; text-decoration: none; cursor: pointer; }
+  .btn-main { background: var(--accent); color: #fff; }
+  .btn-main[disabled] { opacity: .5; }
+  .btn-line { background: #fff; color: var(--accent); border: 2px solid var(--accent); margin-top: 10px; }
+  h2 { font-size: 20px; margin: 4px 0 12px; }
+  .choices { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-bottom: 14px; }
+  .choice { padding: 12px 6px; border-radius: 14px; border: 2px solid var(--line); background: #fff;
+            font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; color: var(--text);
+            line-height: 1.25; overflow-wrap: anywhere; }
+  .choice[aria-pressed="true"] { border-color: var(--accent); background: #fff1e6; color: var(--accent); }
+  label { display: block; font-size: 14px; color: var(--muted); margin: 10px 0 4px; }
+  input, textarea { width: 100%; padding: 12px 14px; font: inherit; border-radius: 12px; border: 1px solid #e6d5c3; background: #fff; }
+  textarea { min-height: 70px; resize: vertical; }
+  .stepper { display: flex; align-items: center; gap: 16px; }
+  .stepper button { width: 44px; height: 44px; border-radius: 50%; border: 2px solid var(--accent);
+                    background: #fff; color: var(--accent); font-size: 22px; font-weight: 700; cursor: pointer; }
+  .stepper output { font-size: 22px; font-weight: 700; min-width: 30px; text-align: center; }
+  .done { text-align: center; }
+  .done .big { font-size: 46px; }
+  .err { color: #b3261e; margin: 10px 0 0; font-size: 15px; }
+  .hidden { display: none; }
+  footer { text-align: center; margin-top: 28px; font-size: 15px; color: var(--muted); }
+  footer a { color: var(--accent); font-weight: 700; }
+</style>
+</head>
+<body>
+<main>
+  <p id="loading" class="host" data-t="loading">Loading…</p>
+  <p id="missing" class="host hidden" data-t="notFound">This invitation link isn't valid.</p>
+
+  <section id="event" class="hidden">
+    <img id="img" class="card-img hidden" alt="">
+    <h1 id="title"></h1>
+    <p id="host" class="host"></p>
+
+    <div class="box">
+      <div class="row" id="whenRow"><div class="ic">📅</div><div><div class="label" data-t="when">When</div><div id="when"></div></div></div>
+      <div class="row" id="whereRow"><div class="ic">📍</div><div style="flex:1"><div class="label" data-t="where">Where</div><div id="venue"></div></div></div>
+      <iframe id="map" class="hidden" loading="lazy" referrerpolicy="no-referrer-when-downgrade" title="Map"></iframe>
+      <a id="mapBtn" class="btn btn-line hidden" target="_blank" rel="noopener" data-t="openMap">Open in Google Maps</a>
+    </div>
+
+    <form id="form" class="box" novalidate>
+      <h2 data-t="willYouCome">Will you come?</h2>
+      <div class="choices">
+        <button type="button" class="choice" data-r="yes" aria-pressed="false" data-t="yes">Yes</button>
+        <button type="button" class="choice" data-r="maybe" aria-pressed="false" data-t="maybe">Maybe</button>
+        <button type="button" class="choice" data-r="no" aria-pressed="false" data-t="no">Can't come</button>
+      </div>
+      <label for="name" data-t="yourName">Your name</label>
+      <input id="name" maxlength="100" autocomplete="name" required>
+      <div id="peopleBox">
+        <label data-t="people">How many people, including you?</label>
+        <div class="stepper">
+          <button type="button" id="minus" aria-label="−">−</button>
+          <output id="people">1</output>
+          <button type="button" id="plus" aria-label="+">+</button>
+        </div>
+      </div>
+      <label for="note" data-t="note">Message (optional)</label>
+      <textarea id="note" maxlength="500"></textarea>
+      <p id="err" class="err hidden"></p>
+      <button class="btn btn-main" id="send" type="submit" style="margin-top:16px" disabled data-t="send">Send reply</button>
+    </form>
+
+    <div id="done" class="box done hidden">
+      <div class="big">🙏</div>
+      <p id="doneText"></p>
+      <button class="btn btn-line" id="change" type="button" data-t="change">Change my reply</button>
+    </div>
+  </section>
+
+  <footer>
+    <span data-t="madeWith">Make your own invitation for free with</span>
+    <a id="appLink" href="https://nisrg007.github.io/invitekaro/">InviteKaro</a>
+  </footer>
+</main>
+
+<script>
+// Supabase project (publishable key: safe to be public, all access is limited by the
+// database rules in supabase/migrations/20261210000000_rsvp.sql).
+const SUPABASE_URL = 'https://jrwqojiuwfkrwhnfahet.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_hwQi-MseUJfue1hvk6pSmg_A_s4DI6W';
+
+const T = {
+  en: { loading: 'Loading…', notFound: "This invitation link isn't valid.", when: 'When', where: 'Where',
+        openMap: 'Open in Google Maps', willYouCome: 'Will you come?', yes: 'Yes', maybe: 'Maybe', no: "Can't come",
+        yourName: 'Your name', people: 'How many people, including you?', note: 'Message (optional)',
+        send: 'Send reply', sending: 'Sending…', thanksYes: 'Thank you! We look forward to seeing you.',
+        thanksNo: 'Thank you for letting us know.', change: 'Change my reply',
+        error: "Couldn't send. Check your internet and try again.", needName: 'Please write your name.',
+        madeWith: 'Make your own invitation for free with', invited: "You're invited" },
+  hi: { loading: 'लोड हो रहा है…', notFound: 'यह निमंत्रण लिंक सही नहीं है।', when: 'कब', where: 'कहाँ',
+        openMap: 'Google Maps में खोलें', willYouCome: 'क्या आप आएँगे?', yes: 'हाँ', maybe: 'शायद', no: 'नहीं आ पाएँगे',
+        yourName: 'आपका नाम', people: 'कितने लोग आएँगे (आपको मिलाकर)?', note: 'संदेश (ज़रूरी नहीं)',
+        send: 'जवाब भेजें', sending: 'भेज रहे हैं…', thanksYes: 'धन्यवाद! आपसे मिलने का इंतज़ार रहेगा।',
+        thanksNo: 'बताने के लिए धन्यवाद।', change: 'जवाब बदलें',
+        error: 'भेजा नहीं जा सका। इंटरनेट देखकर फिर कोशिश करें।', needName: 'कृपया अपना नाम लिखें।',
+        madeWith: 'अपना निमंत्रण मुफ़्त में बनाएँ', invited: 'आप आमंत्रित हैं' },
+  gu: { loading: 'લોડ થઈ રહ્યું છે…', notFound: 'આ આમંત્રણ લિંક માન્ય નથી.', when: 'ક્યારે', where: 'ક્યાં',
+        openMap: 'Google Maps માં ખોલો', willYouCome: 'શું આપ પધારશો?', yes: 'હા', maybe: 'કદાચ', no: 'નહીં આવી શકું',
+        yourName: 'આપનું નામ', people: 'કેટલા લોકો આવશે (આપ સહિત)?', note: 'સંદેશ (જરૂરી નથી)',
+        send: 'જવાબ મોકલો', sending: 'મોકલી રહ્યા છીએ…', thanksYes: 'આભાર! આપની રાહ જોઈશું.',
+        thanksNo: 'જણાવવા બદલ આભાર.', change: 'જવાબ બદલો',
+        error: 'મોકલી શકાયું નહીં. ઇન્ટરનેટ તપાસીને ફરી પ્રયાસ કરો.', needName: 'કૃપા કરીને આપનું નામ લખો.',
+        madeWith: 'પોતાનું આમંત્રણ મફતમાં બનાવો', invited: 'આપને આમંત્રણ છે' },
+  mr: { loading: 'लोड होत आहे…', notFound: 'ही निमंत्रण लिंक योग्य नाही.', when: 'कधी', where: 'कुठे',
+        openMap: 'Google Maps मध्ये उघडा', willYouCome: 'आपण याल का?', yes: 'हो', maybe: 'कदाचित', no: 'येऊ शकणार नाही',
+        yourName: 'आपले नाव', people: 'किती जण येतील (आपल्यासह)?', note: 'संदेश (गरजेचे नाही)',
+        send: 'उत्तर पाठवा', sending: 'पाठवत आहोत…', thanksYes: 'धन्यवाद! आपली वाट पाहू.',
+        thanksNo: 'कळवल्याबद्दल धन्यवाद.', change: 'उत्तर बदला',
+        error: 'पाठवता आले नाही. इंटरनेट तपासून पुन्हा प्रयत्न करा.', needName: 'कृपया आपले नाव लिहा.',
+        madeWith: 'आपले निमंत्रण मोफत बनवा', invited: 'आपणास निमंत्रण' },
+  te: { loading: 'లోడ్ అవుతోంది…', notFound: 'ఈ ఆహ్వాన లింక్ సరైనది కాదు.', when: 'ఎప్పుడు', where: 'ఎక్కడ',
+        openMap: 'Google Mapsలో తెరవండి', willYouCome: 'మీరు వస్తారా?', yes: 'వస్తాను', maybe: 'చెప్పలేను', no: 'రాలేను',
+        yourName: 'మీ పేరు', people: 'ఎంత మంది వస్తారు (మీతో కలిపి)?', note: 'సందేశం (తప్పనిసరి కాదు)',
+        send: 'జవాబు పంపండి', sending: 'పంపుతున్నాం…', thanksYes: 'ధన్యవాదాలు! మీ కోసం ఎదురుచూస్తాం.',
+        thanksNo: 'తెలియజేసినందుకు ధన్యవాదాలు.', change: 'జవాబు మార్చండి',
+        error: 'పంపలేకపోయాం. ఇంటర్నెట్ చూసి మళ్లీ ప్రయత్నించండి.', needName: 'దయచేసి మీ పేరు రాయండి.',
+        madeWith: 'మీ ఆహ్వానాన్ని ఉచితంగా తయారు చేయండి', invited: 'మీకు ఆహ్వానం' },
+  ta: { loading: 'ஏற்றுகிறது…', notFound: 'இந்த அழைப்பிதழ் இணைப்பு சரியானது அல்ல.', when: 'எப்போது', where: 'எங்கே',
+        openMap: 'Google Maps-ல் திற', willYouCome: 'நீங்கள் வருவீர்களா?', yes: 'வருகிறேன்', maybe: 'தெரியவில்லை', no: 'வர இயலாது',
+        yourName: 'உங்கள் பெயர்', people: 'எத்தனை பேர் வருவீர்கள் (உங்களையும் சேர்த்து)?', note: 'செய்தி (கட்டாயமில்லை)',
+        send: 'பதில் அனுப்பு', sending: 'அனுப்புகிறது…', thanksYes: 'நன்றி! உங்களை எதிர்பார்க்கிறோம்.',
+        thanksNo: 'தெரிவித்ததற்கு நன்றி.', change: 'பதிலை மாற்று',
+        error: 'அனுப்ப முடியவில்லை. இணையத்தைச் சரிபார்த்து மீண்டும் முயலவும்.', needName: 'உங்கள் பெயரை எழுதவும்.',
+        madeWith: 'உங்கள் அழைப்பிதழை இலவசமாக உருவாக்குங்கள்', invited: 'உங்களுக்கு அழைப்பு' },
+  kn: { loading: 'ಲೋಡ್ ಆಗುತ್ತಿದೆ…', notFound: 'ಈ ಆಹ್ವಾನ ಲಿಂಕ್ ಸರಿಯಿಲ್ಲ.', when: 'ಯಾವಾಗ', where: 'ಎಲ್ಲಿ',
+        openMap: 'Google Maps ನಲ್ಲಿ ತೆರೆಯಿರಿ', willYouCome: 'ನೀವು ಬರುತ್ತೀರಾ?', yes: 'ಬರುತ್ತೇನೆ', maybe: 'ಗೊತ್ತಿಲ್ಲ', no: 'ಬರಲಾಗುವುದಿಲ್ಲ',
+        yourName: 'ನಿಮ್ಮ ಹೆಸರು', people: 'ಎಷ್ಟು ಜನ ಬರುತ್ತೀರಿ (ನಿಮ್ಮನ್ನೂ ಸೇರಿ)?', note: 'ಸಂದೇಶ (ಕಡ್ಡಾಯವಲ್ಲ)',
+        send: 'ಉತ್ತರ ಕಳುಹಿಸಿ', sending: 'ಕಳುಹಿಸಲಾಗುತ್ತಿದೆ…', thanksYes: 'ಧನ್ಯವಾದಗಳು! ನಿಮಗಾಗಿ ಕಾಯುತ್ತೇವೆ.',
+        thanksNo: 'ತಿಳಿಸಿದ್ದಕ್ಕೆ ಧನ್ಯವಾದಗಳು.', change: 'ಉತ್ತರ ಬದಲಿಸಿ',
+        error: 'ಕಳುಹಿಸಲಾಗಲಿಲ್ಲ. ಇಂಟರ್ನೆಟ್ ಪರಿಶೀಲಿಸಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.', needName: 'ದಯವಿಟ್ಟು ನಿಮ್ಮ ಹೆಸರು ಬರೆಯಿರಿ.',
+        madeWith: 'ನಿಮ್ಮ ಆಹ್ವಾನವನ್ನು ಉಚಿತವಾಗಿ ಮಾಡಿ', invited: 'ನಿಮಗೆ ಆಹ್ವಾನ' },
+  ml: { loading: 'ലോഡ് ചെയ്യുന്നു…', notFound: 'ഈ ക്ഷണ ലിങ്ക് ശരിയല്ല.', when: 'എപ്പോൾ', where: 'എവിടെ',
+        openMap: 'Google Maps-ൽ തുറക്കുക', willYouCome: 'നിങ്ങൾ വരുമോ?', yes: 'വരും', maybe: 'ഉറപ്പില്ല', no: 'വരാൻ കഴിയില്ല',
+        yourName: 'നിങ്ങളുടെ പേര്', people: 'എത്ര പേർ വരും (നിങ്ങളടക്കം)?', note: 'സന്ദേശം (നിർബന്ധമില്ല)',
+        send: 'മറുപടി അയയ്ക്കുക', sending: 'അയയ്ക്കുന്നു…', thanksYes: 'നന്ദി! നിങ്ങളെ കാത്തിരിക്കുന്നു.',
+        thanksNo: 'അറിയിച്ചതിന് നന്ദി.', change: 'മറുപടി മാറ്റുക',
+        error: 'അയയ്ക്കാനായില്ല. ഇന്റർനെറ്റ് പരിശോധിച്ച് വീണ്ടും ശ്രമിക്കുക.', needName: 'ദയവായി നിങ്ങളുടെ പേര് എഴുതുക.',
+        madeWith: 'നിങ്ങളുടെ ക്ഷണം സൗജന്യമായി ഉണ്ടാക്കൂ', invited: 'നിങ്ങൾക്ക് ക്ഷണം' },
+  bn: { loading: 'লোড হচ্ছে…', notFound: 'এই নিমন্ত্রণ লিঙ্কটি সঠিক নয়।', when: 'কবে', where: 'কোথায়',
+        openMap: 'Google Maps-এ খুলুন', willYouCome: 'আপনি আসবেন?', yes: 'আসব', maybe: 'হয়তো', no: 'আসতে পারব না',
+        yourName: 'আপনার নাম', people: 'কতজন আসবেন (আপনাকে নিয়ে)?', note: 'বার্তা (ঐচ্ছিক)',
+        send: 'উত্তর পাঠান', sending: 'পাঠানো হচ্ছে…', thanksYes: 'ধন্যবাদ! আপনার অপেক্ষায় থাকব।',
+        thanksNo: 'জানানোর জন্য ধন্যবাদ।', change: 'উত্তর বদলান',
+        error: 'পাঠানো গেল না। ইন্টারনেট দেখে আবার চেষ্টা করুন।', needName: 'অনুগ্রহ করে আপনার নাম লিখুন।',
+        madeWith: 'নিজের নিমন্ত্রণ বিনামূল্যে বানান', invited: 'আপনাকে নিমন্ত্রণ' },
+  pa: { loading: 'ਲੋਡ ਹੋ ਰਿਹਾ ਹੈ…', notFound: 'ਇਹ ਸੱਦਾ ਲਿੰਕ ਸਹੀ ਨਹੀਂ ਹੈ।', when: 'ਕਦੋਂ', where: 'ਕਿੱਥੇ',
+        openMap: 'Google Maps ਵਿੱਚ ਖੋਲ੍ਹੋ', willYouCome: 'ਕੀ ਤੁਸੀਂ ਆਓਗੇ?', yes: 'ਹਾਂ', maybe: 'ਸ਼ਾਇਦ', no: 'ਨਹੀਂ ਆ ਸਕਾਂਗੇ',
+        yourName: 'ਤੁਹਾਡਾ ਨਾਂ', people: 'ਕਿੰਨੇ ਲੋਕ ਆਉਣਗੇ (ਤੁਹਾਡੇ ਸਮੇਤ)?', note: 'ਸੁਨੇਹਾ (ਜ਼ਰੂਰੀ ਨਹੀਂ)',
+        send: 'ਜਵਾਬ ਭੇਜੋ', sending: 'ਭੇਜ ਰਹੇ ਹਾਂ…', thanksYes: 'ਧੰਨਵਾਦ! ਤੁਹਾਡੀ ਉਡੀਕ ਰਹੇਗੀ।',
+        thanksNo: 'ਦੱਸਣ ਲਈ ਧੰਨਵਾਦ।', change: 'ਜਵਾਬ ਬਦਲੋ',
+        error: 'ਭੇਜਿਆ ਨਹੀਂ ਜਾ ਸਕਿਆ। ਇੰਟਰਨੈੱਟ ਦੇਖ ਕੇ ਮੁੜ ਕੋਸ਼ਿਸ਼ ਕਰੋ।', needName: 'ਕਿਰਪਾ ਕਰਕੇ ਆਪਣਾ ਨਾਂ ਲਿਖੋ।',
+        madeWith: 'ਆਪਣਾ ਸੱਦਾ ਮੁਫ਼ਤ ਬਣਾਓ', invited: 'ਤੁਹਾਨੂੰ ਸੱਦਾ' },
+};
+
+const $ = (id) => document.getElementById(id);
+const id = new URLSearchParams(location.search).get('e') || '';
+let t = T.en;
+let response = '';
+let people = 1;
+
+function applyLang(lang) {
+  t = T[lang] || T.en;
+  document.documentElement.lang = T[lang] ? lang : 'en';
+  document.querySelectorAll('[data-t]').forEach((el) => { if (t[el.dataset.t]) el.textContent = t[el.dataset.t]; });
+}
+
+async function rpc(fn, args) {
+  const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/${fn}`, {
+    method: 'POST',
+    headers: { apikey: SUPABASE_KEY, 'Content-Type': 'application/json' },
+    body: JSON.stringify(args),
+  });
+  if (!res.ok) throw new Error(`${fn}: ${res.status}`);
+  return res.json();
+}
+
+function show(el, on = true) { el.classList.toggle('hidden', !on); }
+
+function setResponse(r) {
+  response = r;
+  document.querySelectorAll('.choice').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.r === r)));
+  show($('peopleBox'), r !== 'no');
+  $('send').disabled = !r;
+}
+
+function setPeople(n) { people = Math.max(1, Math.min(50, n)); $('people').textContent = people; }
+
+function showDone(r) {
+  $('doneText').textContent = r === 'no' ? t.thanksNo : t.thanksYes;
+  show($('form'), false);
+  show($('done'));
+}
+
+async function load() {
+  // App store link in the footer: the store for this phone, else the website.
+  const ua = navigator.userAgent;
+  if (/iPhone|iPad|iPod/.test(ua)) $('appLink').href = 'https://apps.apple.com/in/app/invitekaro-invitation-maker/id6831737991';
+  else if (/Android/.test(ua)) $('appLink').href = 'https://play.google.com/store/apps/details?id=com.appgenius.invitekaro';
+
+  if (!/^[A-Za-z0-9]{6,32}$/.test(id)) { show($('loading'), false); show($('missing')); return; }
+  let ev = null;
+  try { ev = await rpc('get_event', { p_id: id }); } catch (e) { /* shown as missing below */ }
+  show($('loading'), false);
+  if (!ev) { show($('missing')); return; }
+
+  applyLang(ev.lang);
+  document.title = `${ev.title} · ${t.invited}`;
+  $('title').textContent = ev.title;
+  $('host').textContent = ev.host || '';
+  show($('host'), !!ev.host);
+  $('when').textContent = ev.when_text || '';
+  show($('whenRow'), !!ev.when_text);
+  $('venue').textContent = ev.venue || '';
+  show($('whereRow'), !!ev.venue);
+  if (ev.venue) {
+    const q = encodeURIComponent(ev.venue);
+    $('mapBtn').href = `https://www.google.com/maps/search/?api=1&query=${q}`;
+    $('map').src = `https://maps.google.com/maps?q=${q}&z=15&output=embed`;
+    show($('mapBtn')); show($('map'));
+  }
+  if (ev.image_path) {
+    $('img').src = `${SUPABASE_URL}/storage/v1/object/public/rsvp/${ev.image_path.split('/').map(encodeURIComponent).join('/')}`;
+    $('img').alt = ev.title;
+    show($('img'));
+  }
+  show($('event'));
+
+  // Remember this phone's reply so a second visit shows "Change my reply".
+  const saved = JSON.parse(localStorage.getItem(`rsvp_${id}`) || 'null');
+  if (saved) {
+    $('name').value = saved.name; $('note').value = saved.note || '';
+    setPeople(saved.people || 1); setResponse(saved.response); showDone(saved.response);
+  } else {
+    setResponse('');
+  }
+}
+
+document.querySelectorAll('.choice').forEach((b) => b.addEventListener('click', () => setResponse(b.dataset.r)));
+$('minus').addEventListener('click', () => setPeople(people - 1));
+$('plus').addEventListener('click', () => setPeople(people + 1));
+$('change').addEventListener('click', () => { show($('done'), false); show($('form')); });
+
+$('form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const name = $('name').value.trim();
+  const err = $('err');
+  show(err, false);
+  if (!name) { err.textContent = t.needName; show(err); $('name').focus(); return; }
+  if (!response) return;
+  const reply = { name, response, people: response === 'no' ? 1 : people, note: $('note').value.trim() };
+  $('send').disabled = true;
+  $('send').textContent = t.sending;
+  try {
+    const ok = await rpc('submit_rsvp', { p_id: id, p_name: reply.name, p_response: reply.response,
+                                          p_people: reply.people, p_note: reply.note || null });
+    if (ok !== true) throw new Error('rejected');
+    localStorage.setItem(`rsvp_${id}`, JSON.stringify(reply));
+    showDone(reply.response);
+  } catch (_) {
+    err.textContent = t.error; show(err);
+  } finally {
+    $('send').disabled = false;
+    $('send').textContent = t.send;
+  }
+});
+
+load();
+</script>
+</body>
+</html>
